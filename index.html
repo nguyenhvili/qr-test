@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>QR Scanner</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+    video {
+      width: 300px;
+      border: 2px solid #333;
+      border-radius: 8px;
+    }
+    #output {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>QR Code Scanner</h2>
+  <video id="video" autoplay></video>
+  <canvas id="canvas" hidden></canvas>
+
+  <div id="output">Scanning...</div>
+
+  <!-- jsQR CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr"></script>
+
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const output = document.getElementById("output");
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" }
+        });
+
+        video.srcObject = stream;
+        requestAnimationFrame(scan);
+      } catch (err) {
+        output.textContent = "Camera access denied or not available.";
+        console.error(err);
+      }
+    }
+
+    function scan() {
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        ctx.drawImage(video, 0, 0);
+
+        const imageData = ctx.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+        const code = jsQR(
+          imageData.data,
+          canvas.width,
+          canvas.height
+        );
+
+        if (code) {
+          output.textContent = "Decoded: " + code.data;
+        }
+      }
+
+      requestAnimationFrame(scan);
+    }
+
+    startCamera();
+  </script>
+
+</body>
+</html>
